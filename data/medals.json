@@ -1,0 +1,8 @@
+[
+  { "id": "4850", "name": "Global Offensive Badge", "category": "service", "source": "manual", "verified": true },
+  { "id": "4904", "name": "2024 Service Medal", "category": "service", "source": "manual", "verified": true },
+  { "id": "4950", "name": "2025 Service Medal", "category": "service", "source": "manual", "verified": true },
+  { "id": "4960", "name": "Premier Season One Medal", "category": "competitive", "source": "manual", "verified": true },
+  { "id": "4970", "name": "Premier Season Two Medal", "category": "competitive", "source": "manual", "verified": true },
+  { "id": "4980", "name": "2026 Service Medal", "category": "service", "source": "manual", "verified": true }
+]

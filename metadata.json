@@ -1,0 +1,6 @@
+{
+  "name": "CS2 Pulse",
+  "description": "Аналитика CS2 нового поколения: живая телеметрия игроков, рейтинг Premier, FACEIT Elo, HLTV Top 20, анти-чит протокол и разбор демок в 60 FPS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

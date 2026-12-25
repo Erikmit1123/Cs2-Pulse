@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --bg-obsidian: #040308;
+    --bg-surface: #080611;
+    --accent-violet: #7C3AED;
+    --accent-bright: #A855F7;
+    --accent-soft: #C084FC;
+  }
+
+  html {
+    background-color: var(--bg-obsidian);
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--bg-obsidian);
+    overflow-x: hidden;
+    letter-spacing: 0.005em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  section[id] {
+    scroll-margin-top: 120px;
+  }
+}
+
+/* ============================================================================
+   LIQUID GLASS & AERO HOLO ARCHITECTURE
+   ============================================================================ */
+.glass-panel {
+  position: relative;
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.04),
+    0 22px 50px -24px rgba(0, 0, 0, 0.78);
+  transform: translate3d(0, 0, 0);
+}
+
+.glass-panel-subtle {
+  position: relative;
+  background: rgba(10, 8, 20, 0.54);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.18);
+  transform: translate3d(0, 0, 0);
+}
+
+/* Interactive Aero Holo Card: Resting Prismatic Sheen + Spotlight + 3D Tilt + Major Holo Sweep */
+.glass-holo-card {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
+    0 26px 56px -24px rgba(0, 0, 0, 0.82);
+  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translate3d(0, 0, 0);
+  transform-style: preserve-3d;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  --mouse-x: 50%;
+  --mouse-y: 50%;
+  --holo-angle: 118deg;
+}
+
+.glass-holo-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.25;
+  background: radial-gradient(
+    560px circle at var(--mouse-x) var(--mouse-y),
+    rgba(168, 85, 247, 0.16),
+    rgba(79, 70, 229, 0.06) 35%,
+    transparent 60%
+  );
+  transition: opacity 220ms ease;
+}
+
+.glass-holo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.28;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    var(--holo-angle, 118deg),
+    transparent 16%,
+    rgba(168, 85, 247, 0.09) 34%,
+    rgba(56, 189, 248, 0.11) 48%,
+    rgba(244, 114, 182, 0.09) 62%,
+    transparent 82%
+  );
+  transition: opacity 260ms ease;
+}
+
+.glass-holo-card:hover {
+  border-color: rgba(192, 132, 252, 0.38);
+  box-shadow:
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1px 0 0 rgba(168, 85, 247, 0.18),
+    0 30px 64px -22px rgba(124, 58, 237, 0.28);
+}
+
+.glass-holo-card:hover::before {
+  opacity: 1;
+}
+
+.glass-holo-card:hover::after {
+  opacity: 0.92;
+}
+
+.glass-holo-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Specular Holo Headline Accent */
+.holo-text-gradient {
+  background: linear-gradient(
+    112deg,
+    #FFFFFF 0%,
+    #E9D5FF 42%,
+    #C084FC 70%,
+    #93C5FD 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Topbar Nav Underline Sweep */
+.nav-link-holo {
+  position: relative;
+}
+.nav-link-holo::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1.5px;
+  background: linear-gradient(90deg, #7C3AED, #C084FC, #38BDF8);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 2px;
+}
+.nav-link-holo:hover::after {
+  transform: scaleX(1);
+}
+
+/* 30,000+ Legendary Gold Premier Micro-Shimmer */
+@keyframes premier-gold-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+.premier-gold-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(253, 230, 138, 0.42),
+    transparent
+  );
+  animation: premier-gold-sheen 2.6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes pulse-sync-flash {
+  0% { opacity: 0.65; }
+  100% { opacity: 1; }
+}
+
+.sync-updated {
+  animation: pulse-sync-flash 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*:focus-visible {
+  outline: 2px solid #A855F7;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .glass-holo-card,
+  .sync-updated,
+  .premier-gold-shimmer::after,
+  .nav-link-holo::after {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #040308;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 85, 247, 0.5);
+}
