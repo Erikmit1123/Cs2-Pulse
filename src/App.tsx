@@ -7,12 +7,22 @@ import { HltvTop20Section } from './components/HltvTop20Section';
 import { LiquidFluidBackground } from './components/LiquidFluidBackground';
 import { PlayerTelemetryView } from './components/PlayerTelemetryView';
 import { StickySubNav } from './components/StickySubNav';
-import { TopBar } from './components/TopBar';
+import { TopBar, type PulseTheme } from './components/TopBar';
 import { VsComparisonSection } from './components/VsComparisonSection';
 import { PRO_PLAYERS_ROSTER } from './data/proPlayersRoster';
 import type { PlayerProfile, PlayerSearchResponse } from './types/cs2';
 
+const playerSignature = (p: PlayerProfile): string =>
+  JSON.stringify({ ...p, lastSyncedAt: undefined, profileReport: undefined });
+
 export default function App() {
+  const [theme, setTheme] = useState<PulseTheme>(() => {
+    if (typeof window === 'undefined') return 'dark-violet';
+    const saved = window.localStorage.getItem('cs2-pulse-theme');
+    return saved === 'black' || saved === 'white' || saved === 'dark-violet'
+      ? saved
+      : 'dark-violet';
+  });
   const [proPlayers, setProPlayers] = useState<readonly PlayerProfile[]>(PRO_PLAYERS_ROSTER);
   const [activePlayer, setActivePlayer] = useState<PlayerProfile>(PRO_PLAYERS_ROSTER[0]);
   const [comparePlayerA, setComparePlayerA] = useState<PlayerProfile>(PRO_PLAYERS_ROSTER[2]);
@@ -23,6 +33,19 @@ export default function App() {
 
   const activeLookupRef = useRef<string>(PRO_PLAYERS_ROSTER[0].steamId64);
   const searchRequestIdRef = useRef<number>(0);
+  const activeSigRef = useRef<string>(playerSignature(PRO_PLAYERS_ROSTER[0]));
+  const prosSigRef = useRef<string>(
+    JSON.stringify(PRO_PLAYERS_ROSTER.map(playerSignature))
+  );
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem('cs2-pulse-theme', theme);
+    } catch {
+      // Storage may be unavailable in private mode — theme still applies for this session
+    }
+  }, [theme]);
 
   const scrollToSection = useCallback((id: string) => {
     const el = document.getElementById(id);
@@ -36,6 +59,7 @@ export default function App() {
     let mounted = true;
 
     const silentSync = async () => {
+      if (document.visibilityState !== 'visible') return;
       const targetAtStart = activeLookupRef.current;
       try {
         const [prosRes, activeRes] = await Promise.all([
@@ -51,8 +75,11 @@ export default function App() {
             syncedAt: string;
           };
           if (prosJson.players?.length && mounted) {
-            setProPlayers(prosJson.players);
-            setLastSyncedAt(prosJson.syncedAt);
+            const nextProsSig = JSON.stringify(prosJson.players.map(playerSignature));
+            if (nextProsSig !== prosSigRef.current) {
+              prosSigRef.current = nextProsSig;
+              setProPlayers(prosJson.players);
+            }
           }
         }
 
@@ -64,7 +91,12 @@ export default function App() {
             mounted &&
             activeLookupRef.current === targetAtStart
           ) {
-            setActivePlayer(activeJson.player);
+            const nextSig = playerSignature(activeJson.player);
+            if (nextSig !== activeSigRef.current) {
+              activeSigRef.current = nextSig;
+              setActivePlayer(activeJson.player);
+            }
+            setLastSyncedAt(activeJson.player.lastSyncedAt || new Date().toISOString());
           }
         }
       } catch {
@@ -72,12 +104,20 @@ export default function App() {
       }
     };
 
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void silentSync();
+      }
+    };
+
     silentSync();
     const intervalId = window.setInterval(silentSync, 60_000);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       mounted = false;
       window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
@@ -112,6 +152,7 @@ export default function App() {
         resolved.steamId64 && /^7656119\d{10}$/.test(resolved.steamId64)
           ? resolved.steamId64
           : resolved.nickname;
+      activeSigRef.current = playerSignature(resolved);
       setActivePlayer(resolved);
       setComparePlayerA(resolved);
       scrollToSection('profile');
@@ -133,6 +174,7 @@ export default function App() {
     ++searchRequestIdRef.current;
     setSearchError(null);
     activeLookupRef.current = pro.steamId64;
+    activeSigRef.current = playerSignature(pro);
     setActivePlayer(pro);
     scrollToSection('profile');
   };
@@ -148,6 +190,7 @@ export default function App() {
 
   const handleOpenReportForPlayer = (target: PlayerProfile) => {
     activeLookupRef.current = target.steamId64 || target.nickname;
+    activeSigRef.current = playerSignature(target);
     setActivePlayer(target);
     scrollToSection('reports');
   };
@@ -160,6 +203,8 @@ export default function App() {
         <TopBar
           onNavigate={scrollToSection}
           onOpenReport={() => scrollToSection('reports')}
+          theme={theme}
+          onChangeTheme={setTheme}
         />
 
         <StickySubNav onNavigate={scrollToSection} />
@@ -203,7 +248,7 @@ export default function App() {
           <DemoHighlightsPlayer />
         </main>
 
-        <Footer onNavigate={scrollToSection} />
+        <Footer />
       </div>
     </div>
   );
