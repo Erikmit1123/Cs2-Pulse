@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';
+import { PRO_PLAYERS_ROSTER } from '../data/proPlayersRoster';
 import { useHoloGlass } from '../lib/useHoloGlass';
 import type {
   PlayerProfile,
@@ -23,7 +24,7 @@ interface DeepReportSectionProps {
 }
 
 const SCENARIO_LABELS: Record<ReportScenario, string> = {
-  anticheat_smurf: 'Протокол аномалий / Smurf Alert',
+  anticheat_smurf: 'Статистические индикаторы для проверки',
   passive_sniper: 'Архетип: Снайперско-сейвовый темп',
   aggressive_spacemaker: 'Архетип: Агрессивный спейсмейкинг',
   low_impact_aim: 'Архетип: Высокий аим при низком импакте',
@@ -140,11 +141,11 @@ export const DeepReportSection: React.FC<DeepReportSectionProps> = ({ player }) 
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
           <p className="text-xs text-[#C084FC] font-medium mb-1">
-            04. Телеметрический отчёт · Профиль {player.nickname} ·{' '}
+            04. CS2 Pulse Insight · Профиль {player.nickname} ·{' '}
             {report ? SCENARIO_LABELS[report.scenario] : 'Сбор свежей телеметрии...'}
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-            Глубокий разбор игры и анти-чит аудит
+            AI-анализ игры: 9 этапов разбора
           </h2>
         </div>
 
@@ -226,6 +227,26 @@ export const DeepReportSection: React.FC<DeepReportSectionProps> = ({ player }) 
             <UserCheck className="w-3.5 h-3.5 text-[#C084FC]" aria-hidden="true" />
             <span>Какая роль мне подходит?</span>
           </button>
+          <button
+            type="button"
+            onClick={() =>
+              runCustomQuery(
+                `Чем я отличаюсь от ${PRO_PLAYERS_ROSTER[0]?.nickname ?? 'про-игрока'}?`
+              )
+            }
+            className="px-3.5 py-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] border border-white/12 text-xs font-medium text-white inline-flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <Crosshair className="w-3.5 h-3.5 text-[#C084FC]" aria-hidden="true" />
+            <span>Чем я отличаюсь от {PRO_PLAYERS_ROSTER[0]?.nickname ?? 'про-игрока'}?</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => runCustomQuery('Что улучшить в первую очередь?')}
+            className="px-3.5 py-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] border border-white/12 text-xs font-medium text-white inline-flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <UserCheck className="w-3.5 h-3.5 text-[#C084FC]" aria-hidden="true" />
+            <span>Что улучшить в первую очередь?</span>
+          </button>
         </div>
       </div>
 
@@ -248,22 +269,33 @@ export const DeepReportSection: React.FC<DeepReportSectionProps> = ({ player }) 
         </div>
       ) : report.blockedByToxicGuard ? (
         <div
-          role="alert"
-          className="glass-panel rounded-2xl p-6 border border-red-500/45 bg-red-950/25 flex items-start gap-4"
+          role="status"
+          data-testid="report-toxic-neutral"
+          className="glass-panel rounded-2xl p-6 border border-white/15 flex items-start gap-4"
         >
-          <AlertOctagon className="w-6 h-6 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <Info className="w-6 h-6 text-[#C084FC] shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <h3 className="font-display text-lg font-bold text-white">
-              Ошибка запроса · Нарушение регламента
+              Я помогаю с анализом статистики CS2
             </h3>
-            <p className="text-sm text-red-100/90 mt-1">{report.toxicReason}</p>
+            <p className="text-sm text-[#D4D4D8] mt-1">
+              Задай вопрос про игрока, матч или сравнение.
+            </p>
             <p className="text-xs text-[#A1A1AA] mt-2">
-              Отчёт не сформирован. Очистите строку запроса и введите корректный параметр анализа.
+              При повторяющихся некорректных запросах ответ появится снова через 30 секунд.
             </p>
           </div>
         </div>
       ) : (
         <div className="space-y-6" data-testid="report-body" data-report-player={report.nickname}>
+          <div
+            data-testid="report-ai-disclaimer"
+            className="glass-panel rounded-2xl p-4 border border-[#A855F7]/35 flex items-start gap-3 text-xs sm:text-sm text-[#E4E4E7]"
+          >
+            <Info className="w-5 h-5 text-[#C084FC] shrink-0 mt-0.5" aria-hidden="true" />
+            <span>Аналитика создана ИИ на основе публичных данных. Это оценка, а не факт.</span>
+          </div>
+
           {report.insufficientData && (
             <div
               role="status"
@@ -296,8 +328,8 @@ export const DeepReportSection: React.FC<DeepReportSectionProps> = ({ player }) 
             >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                 <p className="text-xs text-[#C084FC] font-medium">
-                  Аналитическая сводка ({player.nickname}) ·{' '}
-                  {report.reportSource === 'gemini' ? 'Gemini API' : 'Фактический JSON-движок'}
+                  Аналитика создана ИИ на основе публичных данных ({player.nickname}) ·{' '}
+                  {report.reportSource === 'gemini' ? 'оценка языковой модели' : 'сводка по подтверждённым данным'}
                 </p>
                 {report.angle && (
                   <span
@@ -318,19 +350,19 @@ export const DeepReportSection: React.FC<DeepReportSectionProps> = ({ player }) 
             ref={verdictHolo.ref}
             {...verdictHolo.handlers}
             className={`glass-holo-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-              isSuspicious ? 'border-red-500/50 bg-red-950/20' : ''
+              isSuspicious ? 'border-amber-400/50 bg-amber-950/20' : ''
             }`}
           >
             <div className="flex items-start gap-3.5">
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                   isSuspicious
-                    ? 'bg-red-500/15 border-red-500/40'
+                    ? 'bg-amber-500/15 border-amber-500/40'
                     : 'bg-emerald-500/10 border-emerald-500/30'
                 }`}
               >
                 {isSuspicious ? (
-                  <ShieldAlert className="w-5 h-5 text-red-400" aria-hidden="true" />
+                  <ShieldAlert className="w-5 h-5 text-amber-300" aria-hidden="true" />
                 ) : (
                   <ShieldCheck className="w-5 h-5 text-emerald-400" aria-hidden="true" />
                 )}
@@ -339,7 +371,7 @@ export const DeepReportSection: React.FC<DeepReportSectionProps> = ({ player }) 
                 <div className="flex flex-wrap items-center gap-2">
                   <h3
                     className={`font-display text-base font-bold ${
-                      isSuspicious ? 'text-red-300' : 'text-white'
+                      isSuspicious ? 'text-amber-200' : 'text-white'
                     }`}
                   >
                     {report.antiCheat.verdictHeadline}
@@ -358,13 +390,36 @@ export const DeepReportSection: React.FC<DeepReportSectionProps> = ({ player }) 
               <span className="text-xs text-[#A1A1AA] block">Оценка уровня FACEIT</span>
               <span className="font-mono-tabular text-lg font-bold text-[#C084FC]">
                 {isSuspicious
-                  ? `Риск ${report.antiCheat.suspicionScore}/100`
+                  ? `Индекс отклонения ${report.antiCheat.suspicionScore}/100`
                   : report.predictedFaceitLevel !== null
                   ? `${report.predictedFaceitLevel} LVL · ${report.predictedEloRange}`
                   : 'Нет данных'}
               </span>
             </div>
           </div>
+
+          {report.antiCheat.flags.length > 0 && (
+            <div
+              data-testid="report-review-indicators"
+              className="glass-panel rounded-2xl p-5 border border-amber-400/35"
+            >
+              <p className="text-xs text-[#C084FC] font-medium">Статистические индикаторы для проверки</p>
+              <p className="text-sm text-[#D4D4D8] mt-1.5 leading-relaxed">
+                Показатели выходят за типичные значения для этого ранга. Это не доказательство нарушения
+                правил. Для вердикта нужна проверка платформы или VAC.
+              </p>
+              <ul className="mt-3 space-y-2 text-xs sm:text-sm text-[#E4E4E7]">
+                {report.antiCheat.flags.map((flag, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5">
+                    <span className="font-mono-tabular text-[#C084FC] shrink-0" aria-hidden="true">
+                      —
+                    </span>
+                    <span>{flag}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {report.queryAnswer && (
             <div className="glass-panel rounded-2xl p-5 border-[#7C3AED]/45">
@@ -382,12 +437,12 @@ export const DeepReportSection: React.FC<DeepReportSectionProps> = ({ player }) 
               report.stages.length > 1 ? 'md:grid-cols-2' : ''
             } gap-4`}
           >
-            {report.stages.map((stage) => (
+            {report.stages.map((stage, idx) => (
               <article
                 key={stage.stageNumber}
                 className={`glass-holo-card rounded-2xl p-6 flex flex-col justify-between gap-4 ${
-                  isSuspicious ? 'border-red-500/35' : ''
-                }`}
+                  isSuspicious ? 'border-amber-400/30' : ''
+                } ${idx === report.stages.length - 1 ? 'md:col-span-2' : ''}`}
               >
                 <div>
                   <h3 className="font-display text-base sm:text-lg font-bold text-white">
@@ -423,7 +478,7 @@ export const DeepReportSection: React.FC<DeepReportSectionProps> = ({ player }) 
             ))}
           </div>
 
-          {report.roleRecommendation && !isSuspicious && (
+          {report.roleRecommendation && (
             <div className="glass-panel rounded-2xl p-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <div>

@@ -245,7 +245,7 @@ export async function generateDynamicPlayerReport(params: {
       angle,
       reportSource: 'telemetry_engine',
       aiNarrative: fallbackSummary,
-      geminiError: 'Не удалось сформировать ответ Gemini, показана проверенная сводка по JSON. Нажмите «Пересоздать отчёт».',
+      geminiError: 'Не удалось сформировать расширенный ИИ-разбор, показана проверенная сводка по данным. Нажмите «Пересоздать отчёт».',
     };
   } catch {
     const fallbackSummary = buildAngleGroundedSummary(normalizedReport, angle, customQuery);
@@ -254,7 +254,7 @@ export async function generateDynamicPlayerReport(params: {
       angle,
       reportSource: 'telemetry_engine',
       aiNarrative: fallbackSummary,
-      geminiError: 'Ошибка запроса к Gemini, показана проверенная сводка по JSON. Попробуйте ещё раз.',
+      geminiError: 'Расширенный ИИ-разбор временно недоступен, показана проверенная сводка по данным. Попробуйте ещё раз.',
     };
   }
 }
