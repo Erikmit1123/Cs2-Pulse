@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { computeTacticalHexagonAxes, hasTacticalMetrics } from '../lib/analytics';
 import { getPremierTier } from '../lib/ranks';
+import { VERIFIED_COLLECTIBLE_CATALOG } from '../lib/collectibles';
 import { checkAnomalies } from '../server/anomalies';
 import { buildPlayerProfileReport } from '../server/metrics';
 import type { PlayerProfile, PlayerSearchResponse } from '../types/cs2';
@@ -795,7 +796,7 @@ export const PlayerTelemetryView: React.FC<PlayerTelemetryViewProps> = ({
           </h3>
           <MedalShelf
             medals={player.medals}
-            catalog={player.medalCatalog}
+            catalog={player.medalCatalog ?? Object.values(VERIFIED_COLLECTIBLE_CATALOG)}
             inventoryStatus={player.inventoryStatus}
           />
         </div>
