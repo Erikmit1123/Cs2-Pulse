@@ -210,8 +210,8 @@ export function toVerifiedPlayerStats(player: PlayerProfile): VerifiedPlayerStat
 }
 
 /**
- * Objective Anti-Smurf / Statistical Anomaly Protocol.
- * Reports statistical deviations relative to rank baselines without unfounded cheat accusations.
+ * Statistical Anomaly Protocol.
+ * Reports indicators for review relative to rank baselines without accusations.
  */
 export function evaluateAnomalyProtocol(stats: VerifiedPlayerStats): AntiCheatVerdict {
   const flags: string[] = [];
@@ -222,7 +222,7 @@ export function evaluateAnomalyProtocol(stats: VerifiedPlayerStats): AntiCheatVe
     stats.banStatus.gameBanCount > 0 ||
     stats.banStatus.faceitBanned
   ) {
-    flags.push('Подтверждена активная блокировка аккаунта (VAC / Game Ban / FACEIT Ban)');
+    flags.push('По данным платформы у аккаунта есть активная блокировка');
     score = 100;
   }
 
@@ -262,7 +262,7 @@ export function evaluateAnomalyProtocol(stats: VerifiedPlayerStats): AntiCheatVe
     score += 34;
   } else if (kd !== null && hours !== null && kd > 1.85 && hours < 350) {
     flags.push(
-      `Профиль с признаками смурфинга: K/D ${kd.toFixed(2)} при ${hours} ч. в CS2`
+      `Несоответствие налёта и статистики: K/D ${kd.toFixed(2)} при ${hours} ч. в CS2 (возможен новый аккаунт или игра выше текущего ранга)`
     );
     score += 30;
   }
@@ -315,12 +315,12 @@ export function evaluateAnomalyProtocol(stats: VerifiedPlayerStats): AntiCheatVe
     flags: stats.verified ? [] : flags,
     anomalousMatches: stats.verified ? [] : anomalousMatches,
     verdictHeadline: isSuspicious
-      ? 'ПРОТОКОЛ АНОМАЛИИ: ЗАФИКСИРОВАНО ЗНАЧИМОЕ ОТКЛОНЕНИЕ ОТ РАНГА'
+      ? 'Статистические индикаторы для проверки'
       : riskLevel === 'watch'
-      ? 'ПОВЫШЕННОЕ ВНИМАНИЕ: ЕДИНИЧНОЕ СТАТИСТИЧЕСКОЕ ОТКЛОНЕНИЕ'
+      ? 'Отдельный показатель выходит за типичные значения ранга'
       : 'Профиль в норме: показатели соответствуют дисперсии ранга',
     verdictSummary: isSuspicious
-      ? `Обнаружено ${flags.length} статистических отклонения от медианы ранга (аномальный темп побед, K/D или распределение попаданий). Рекомендуется ручной разбор .dem записи.`
+      ? `Зафиксировано ${flags.length} статистических индикатора выше типичных значений для этого ранга. Это не доказательство нарушения правил — для вердикта нужна проверка платформы или VAC.`
       : 'Распределение K/D, скорости реакции и точности попаданий находится в границах нормы текущего ранга.',
   };
 }
@@ -491,8 +491,8 @@ export function generateTelemetryReport(
       stages: [
         {
           stageNumber: 1,
-          title: 'Этап 1. Доступная телеметрия профиля',
-          summary: `${faceitSummary} Недостаточно открытых данных для формирования объективного отчёта. Откройте статистику матчей в Steam или загрузите .dem файл.`,
+          title: 'Этап 1. Общая картина',
+          summary: `${faceitSummary} ${stats.nickname}: доступны только подтверждённые поля, остальные помечены «нет данных».`,
           metrics: [
             {
               label: 'FACEIT Elo',
@@ -519,13 +519,115 @@ export function generateTelemetryReport(
             {
               label: 'Статус VAC',
               value:
-                stats.banStatus.vacBanned || stats.banStatus.gameBanCount > 0 ? 'Есть бан' : 'Чисто',
+                stats.banStatus.vacBanned || stats.banStatus.gameBanCount > 0 ? 'Активна' : 'Нет активных блокировок',
             },
           ],
           bullets: [
+            'Недостаточно открытых данных для формирования объективного отчёта. Откройте статистику матчей в Steam или загрузите .dem файл.',
             'Симуляция и выдумка отсутствующих метрик отключены — отображаются только верифицированные поля.',
-            'Загрузите .dem файл в Demo Hub для расчёта ADR, KAST и первых дуэлей по тикам сервера.',
           ],
+        },
+        {
+          stageNumber: 2,
+          title: 'Этап 2. Аим и стрельба',
+          summary: 'HS%, первый выстрел и контроль спрея не рассчитаны без открытой поматчевой статистики или .dem.',
+          metrics: [
+            { label: 'HS%', value: hs !== null ? `${hs.toFixed(1)}%` : 'Нет данных' },
+            { label: 'Aim-рейтинг', value: aim !== null ? `${aim}/100` : 'Нет данных' },
+            { label: 'Time to Damage', value: stats.timeToDamageMs !== null ? `${stats.timeToDamageMs} мс` : 'Нет данных' },
+            { label: 'Префайр-индекс', value: stats.prefireSuspicion !== null ? `${(stats.prefireSuspicion * 100).toFixed(0)}%` : 'Нет данных' },
+          ],
+          bullets: ['Откройте статистику матчей в Steam или загрузите .dem в Demo Hub для расчёта стрельбы.'],
+        },
+        {
+          stageNumber: 3,
+          title: 'Этап 3. Позиционирование и опенинги',
+          summary: 'Позиционирование и первые дуэли требуют открытой поматчевой телеметрии.',
+          metrics: [
+            { label: 'Позиционирование', value: pos !== null ? `${pos}/100` : 'Нет данных' },
+            { label: 'Попытки энтри', value: stats.entryAttemptPct !== null ? `${stats.entryAttemptPct.toFixed(1)}%` : 'Нет данных' },
+            { label: 'Успех энтри', value: stats.entrySuccessPct !== null ? `${stats.entrySuccessPct.toFixed(1)}%` : 'Нет данных' },
+            { label: 'Фрагов за карту', value: stats.avgKills !== null ? stats.avgKills.toFixed(1) : 'Нет данных' },
+          ],
+          bullets: ['Недостаточно матчей: данные опенингов помечены «нет данных», без подстановки средних значений.'],
+        },
+        {
+          stageNumber: 4,
+          title: 'Этап 4. Клатчи и трейды',
+          summary: 'Клатчи 1vN и трейды не рассчитаны из-за отсутствия открытых раундов.',
+          metrics: [
+            { label: 'Клатч 1v1', value: stats.clutch1v1Pct !== null ? `${stats.clutch1v1Pct}%` : 'Нет данных' },
+            { label: 'Клатч 1v2', value: stats.clutch1v2Pct !== null ? `${stats.clutch1v2Pct}%` : 'Нет данных' },
+            { label: 'Клатч 1v3', value: stats.clutch1v3Pct !== null ? `${stats.clutch1v3Pct}%` : 'Нет данных' },
+            { label: 'K/D', value: kd !== null ? kd.toFixed(2) : 'Нет данных' },
+          ],
+          bullets: ['Загрузите .dem файл в Demo Hub для расчёта клатчей и трейдов по тикам сервера.'],
+        },
+        {
+          stageNumber: 5,
+          title: 'Этап 5. Утилити',
+          summary: 'Урон гранатами и флэш-ассисты не рассчитаны без открытой поматчевой выборки.',
+          metrics: [
+            { label: 'Урон гранатами', value: utilAdr !== null ? `${utilAdr.toFixed(1)}/раунд` : 'Нет данных' },
+            { label: 'Экономика', value: 'Нет данных' },
+            { label: 'Стабильность', value: stats.consistency !== null ? `${stats.consistency}/100` : 'Нет данных' },
+            { label: 'Винрейт', value: wr !== null ? `${wr.toFixed(1)}%` : 'Нет данных' },
+          ],
+          bullets: ['Утилити появится после разбора .dem или открытия статистики матчей.'],
+        },
+        {
+          stageNumber: 6,
+          title: 'Этап 6. Уровень',
+          summary: faceitSummary,
+          metrics: [
+            { label: 'FACEIT Elo', value: faceitElo !== null ? faceitElo.toLocaleString('en-US') : 'Не привязан' },
+            { label: 'Premier CS2', value: stats.premierRating.value !== null ? stats.premierRating.value.toLocaleString('en-US') : 'Нет данных' },
+            { label: 'Ориентир FACEIT', value: faceitElo !== null ? `${getFaceitLevel(faceitElo).level} LVL` : 'Нет данных' },
+            { label: 'Часы CS2', value: stats.hoursPlayed.value !== null ? `${stats.hoursPlayed.value.toLocaleString('en-US')} ч.` : 'Нет данных' },
+          ],
+          bullets: ['Premier и FACEIT указываются отдельно, без смешения источников.'],
+        },
+        {
+          stageNumber: 7,
+          title: 'Этап 7. Роль',
+          summary: roleRecommendation
+            ? `По распределению убийств подходит роль ${roleRecommendation.recommendedRole} (${roleRecommendation.confidencePct}%).`
+            : 'Роль не определена: источник не отдал распределение убийств по оружию.',
+          metrics: [
+            { label: 'Рекомендуемая роль', value: roleRecommendation?.recommendedRole ?? 'Нет данных' },
+            { label: 'Уверенность', value: roleRecommendation ? `${roleRecommendation.confidencePct}%` : 'Нет данных' },
+            { label: 'Доля AWP', value: `${stats.awpKillSharePct.toFixed(1)}%` },
+            { label: 'Доля винтовки', value: `${stats.rifleKillSharePct.toFixed(1)}%` },
+          ],
+          bullets: roleRecommendation ? [roleRecommendation.rationale] : ['Для роли нужны данные по оружию: загрузите .dem или откройте статистику Steam.'],
+        },
+        {
+          stageNumber: 8,
+          title: 'Этап 8. Рекомендации',
+          summary: 'Три конкретных шага, чтобы получить полный разбор без догадок.',
+          metrics: [
+            { label: 'Открытых матчей', value: stats.matchesPlayed.value !== null ? String(stats.matchesPlayed.value) : 'Нет данных' },
+            { label: 'Часы CS2', value: stats.hoursPlayed.value !== null ? `${stats.hoursPlayed.value.toLocaleString('en-US')} ч.` : 'Нет данных' },
+            { label: 'FACEIT Elo', value: faceitElo !== null ? String(faceitElo) : 'Нет данных' },
+            { label: 'Premier CS2', value: stats.premierRating.value !== null ? String(stats.premierRating.value) : 'Нет данных' },
+          ],
+          bullets: [
+            'Откройте «Статистика игр» в Steam — это откроет K/D, HS% и часы CS2.',
+            'Загрузите .dem файл в Demo Hub для ADR, KAST, клатчей и опенингов.',
+            'Сыграйте 20+ матчей на FACEIT или Premier, чтобы стабилизировать выборку.',
+          ],
+        },
+        {
+          stageNumber: 9,
+          title: 'Этап 9. Потенциал',
+          summary: 'Оценка диапазоном: без достаточной выборки точный прогноз уровня не строится.',
+          metrics: [
+            { label: 'Ориентир FACEIT', value: faceitElo !== null ? `${getFaceitLevel(faceitElo).level} LVL` : 'Нет данных' },
+            { label: 'Диапазон ELO', value: faceitElo !== null ? `${Math.max(0, faceitElo - 100)}–${faceitElo + 100} Elo` : 'Нет данных' },
+            { label: 'Уверенность оценки', value: 'Низкая (мало данных)' },
+            { label: 'Потенциал', value: 'Не оценён' },
+          ],
+          bullets: ['Это оценка, а не факт: диапазон уточняется по мере накопления матчей и разбора .dem.'],
         },
       ],
       predictedFaceitLevel: faceitElo ? getFaceitLevel(faceitElo).level : null,
@@ -563,11 +665,12 @@ export function generateTelemetryReport(
       : kd;
 
   if (scenario === 'anticheat_smurf') {
+    const faceitLevelLabel = faceitElo !== null ? `${getFaceitLevel(faceitElo).level} LVL` : 'Нет данных';
     const stages: ReportStage[] = [
       {
         stageNumber: 1,
-        title: 'Этап 1. Темп и статистическое отклонение',
-        summary: antiCheat.verdictSummary,
+        title: 'Этап 1. Общая картина',
+        summary: `${stats.nickname}: профиль с выраженными статистическими индикаторами. ${antiCheat.verdictSummary}`,
         metrics: [
           { label: 'Индекс отклонения', value: `${antiCheat.suspicionScore}/100` },
           {
@@ -580,16 +683,16 @@ export function generateTelemetryReport(
           { label: 'Винрейт', value: fmtNum(wr, 1, '%') },
           { label: 'K/D', value: fmtNum(kd, 2) },
         ],
-        bullets: antiCheat.flags,
+        bullets: [`ADR ${adrStr} · HS ${fmtNum(hs, 1, '%')} · винрейт ${fmtNum(wr, 1, '%')}.`],
       },
       {
         stageNumber: 2,
-        title: 'Этап 2. Механика стрельбы и тайминги',
+        title: 'Этап 2. Аим и стрельба',
         summary:
-          'Показатели выходят за типичные перцентили распределения. Возможные причины: роль, малая выборка или разрыв в уровне лобби.',
+          'Показатели стрельбы выходят за типичные перцентили ранга. Возможные причины: роль, малая выборка или уровень лобби. Это не доказательство нарушения правил.',
         metrics: [
-          { label: 'Time to Damage', value: ttdStr },
           { label: 'HS%', value: fmtNum(hs, 1, '%') },
+          { label: 'Time to Damage', value: ttdStr },
           {
             label: 'Префайр-индекс',
             value:
@@ -597,35 +700,107 @@ export function generateTelemetryReport(
                 ? `${(stats.prefireSuspicion * 100).toFixed(0)}%`
                 : 'Нет данных',
           },
-          { label: 'Позиционирование', value: pos !== null ? `${pos}/100` : 'Нет данных' },
+          { label: 'Aim-рейтинг', value: aimStr },
         ],
         bullets: [
           `Зафиксировано: TTD ${ttdStr}, HS ${fmtNum(hs, 1, '%')}, K/D ${fmtNum(kd, 2)}.`,
-          'Для объективной верификации таймингов рекомендуется разбор .dem файла.',
+          'Для объективной проверки таймингов рекомендуется разбор .dem файла.',
         ],
       },
       {
         stageNumber: 3,
-        title: 'Этап 3. Выделенные матчи в выборке',
-        summary: 'Сводка по играм с заметным отклонением от медианы выборки.',
+        title: 'Этап 3. Позиционирование и опенинги',
+        summary: `Позиционирование ${posStr}; первые дуэли — попытки ${entryAttemptStr}, успех ${entrySuccessStr}.`,
         metrics: [
-          { label: 'Выделено матчей', value: `${antiCheat.anomalousMatches.length}` },
-          { label: 'Статус', value: 'Требует проверки (.dem)' },
+          { label: 'Позиционирование', value: posStr },
+          { label: 'Попытки энтри', value: entryAttemptStr },
+          { label: 'Успех энтри', value: entrySuccessStr },
+          { label: 'Фрагов за карту', value: avgKillsStr },
         ],
-        bullets:
-          antiCheat.anomalousMatches.length > 0
-            ? antiCheat.anomalousMatches.map((item) => `${item.map} (${item.date}): ${item.reason}`)
-            : ['Загрузите .dem файл в Demo Hub для поматчевой проверки раундов.'],
+        bullets: ['Показатели опенингов выше типичных для ранга — проверьте выборку и роли в команде.'],
       },
       {
         stageNumber: 4,
-        title: 'Этап 4. Статус выборки и ограничения',
-        summary: 'Прогноз уровня ограничен высокой дисперсией или неполнотой открытых полей.',
+        title: 'Этап 4. Клатчи и трейды',
+        summary: `Клатчи 1v1 — ${clutch1v1Str}, 1v2 — ${clutch1v2Str}, 1v3 — ${clutch1v3Str}.`,
         metrics: [
-          { label: 'K/D', value: fmtNum(kd, 2) },
-          { label: 'Профиль', value: 'Статистический выброс' },
+          { label: 'Клатч 1v1', value: clutch1v1Str },
+          { label: 'Клатч 1v2', value: clutch1v2Str },
+          { label: 'Клатч 1v3', value: clutch1v3Str },
+          { label: 'Стабильность', value: consistencyStr },
         ],
-        bullets: ['Требуется расширение выборки (≥20 матчей) или анализ записи .dem.'],
+        bullets: ['Трейды и клатчи требуют поматчевого разбора .dem для подтверждения.'],
+      },
+      {
+        stageNumber: 5,
+        title: 'Этап 5. Утилити',
+        summary: `Урон гранатами ${utilStr} ADR; экономический индекс ${econStr}.`,
+        metrics: [
+          { label: 'Урон гранатами', value: utilStr !== 'Нет данных' ? `${utilStr}/раунд` : 'Нет данных' },
+          { label: 'Экономика', value: econStr },
+          { label: 'ADR', value: adrStr },
+          { label: 'Винрейт', value: fmtNum(wr, 1, '%') },
+        ],
+        bullets: ['Без .dem подробная раскладка утилити и флэш-ассистов недоступна.'],
+      },
+      {
+        stageNumber: 6,
+        title: 'Этап 6. Уровень',
+        summary: `Текущий FACEIT — ${faceitElo !== null ? `${faceitElo} Elo (${faceitLevelLabel})` : 'не привязан'}; Premier — ${stats.premierRating.value !== null ? stats.premierRating.value : 'нет данных'}.`,
+        metrics: [
+          { label: 'FACEIT Elo', value: faceitElo !== null ? `${faceitElo}` : 'Не привязан' },
+          { label: 'Ориентир FACEIT', value: faceitLevelLabel },
+          { label: 'Premier CS2', value: stats.premierRating.value !== null ? `${stats.premierRating.value}` : 'Нет данных' },
+          { label: 'Часы CS2', value: stats.hoursPlayed.value !== null ? `${stats.hoursPlayed.value} ч.` : 'Скрыто' },
+        ],
+        bullets: ['Статистика выше типичной для текущего ранга — возможен разрыв в уровне лобби.'],
+      },
+      {
+        stageNumber: 7,
+        title: 'Этап 7. Роль',
+        summary: roleRecommendation
+          ? `По доле убийств и ситуаций подходит роль ${roleRecommendation.recommendedRole} (${roleRecommendation.confidencePct}%). ${roleRecommendation.rationale}`
+          : 'Роль не определена: источник не отдал распределение убийств по оружию.',
+        metrics: [
+          { label: 'Рекомендуемая роль', value: roleRecommendation?.recommendedRole ?? 'Нет данных' },
+          { label: 'Уверенность', value: roleRecommendation ? `${roleRecommendation.confidencePct}%` : 'Нет данных' },
+          { label: 'Доля AWP', value: `${stats.awpKillSharePct.toFixed(1)}%` },
+          { label: 'Доля винтовки', value: `${stats.rifleKillSharePct.toFixed(1)}%` },
+        ],
+        bullets: ['Роль определяется по распределению убийств, а не по одному показателю.'],
+      },
+      {
+        stageNumber: 8,
+        title: 'Этап 8. Рекомендации',
+        summary: 'Три конкретных шага для проверки и роста без поспешных выводов.',
+        metrics: [
+          { label: 'Индекс отклонения', value: `${antiCheat.suspicionScore}/100` },
+          { label: 'Матчей с отклонением', value: `${antiCheat.anomalousMatches.length}` },
+          { label: 'K/D', value: fmtNum(kd, 2) },
+          { label: 'HS%', value: fmtNum(hs, 1, '%') },
+        ],
+        bullets: [
+          `Расширьте выборку до 20+ матчей: сейчас ${stats.matchesPlayed.value !== null ? `${stats.matchesPlayed.value} матчей` : 'выборка неизвестна'}.`,
+          `Разберите .dem матч с HS ${fmtNum(hs, 1, '%')} и K/D ${fmtNum(kd, 2)} для проверки таймингов и трейдов.`,
+          'Сравните показатели с профилем на аналогичном ранге, чтобы отделить роль и уровень лобби.',
+        ],
+      },
+      {
+        stageNumber: 9,
+        title: 'Этап 9. Потенциал',
+        summary: 'Оценка диапазоном: потенциал ограничен неполной выборкой и требует подтверждения.',
+        metrics: [
+          { label: 'Ориентир FACEIT', value: faceitLevelLabel },
+          { label: 'Диапазон ELO', value: faceitElo !== null ? `${Math.max(0, faceitElo - 150)}–${faceitElo + 150} Elo` : 'Нет данных' },
+          { label: 'Уверенность оценки', value: 'Низкая (высокая дисперсия)' },
+          { label: 'Потенциал', value: 'Требует проверки' },
+        ],
+        bullets: [
+          'Это оценка, а не факт: для вердикта нужна проверка платформы или VAC и разбор .dem.',
+          antiCheat.anomalousMatches.length > 0
+            ? `Матчи с отклонением: ${antiCheat.anomalousMatches.map((item) => `${item.map} (${item.date})`).join(', ')}.`
+            : 'Загрузите .dem файл в Demo Hub для поматчевой проверки раундов.',
+        ],
       },
     ];
 
@@ -757,11 +932,21 @@ export function generateTelemetryReport(
     ];
   }
 
+  const potentialLow = estimatedElo !== null ? Math.max(0, estimatedElo - 150) : null;
+  const potentialHigh = estimatedElo !== null ? estimatedElo + 150 : null;
+  const starterBullets = [
+    `Стартовый шаг: закрепить Aim ${aimStr} и HS ${hsStr} на стабильном уровне в 20+ матчах подряд.`,
+    `Следующий шаг: разобрать .dem матч с K/D ${kdStr} и ADR ${adrStr} для проверки опенингов и клатчей.`,
+    `Третий шаг: поднять урон гранатами с ${utilStr} ADR до типичных значений раунда на текущем ранге.`,
+  ];
+  const recommendationTips =
+    stage3Errors.length >= 3 ? stage3Errors.slice(0, 3) : [...stage3Errors, ...starterBullets].slice(0, 3);
+
   const stages: ReportStage[] = [
     {
       stageNumber: 1,
-      title: 'Этап 1. Темп, выживаемость и экономика',
-      summary: stage1Summary,
+      title: 'Этап 1. Общая картина',
+      summary: `${stats.nickname}: ${roleRecommendation ? `роль ${roleRecommendation.recommendedRole}` : 'роль не определена'}; ${stage1Summary}`,
       metrics: [
         { label: 'Индекс формы', value: formStr },
         { label: 'ADR', value: adrStr },
@@ -775,32 +960,64 @@ export function generateTelemetryReport(
     },
     {
       stageNumber: 2,
-      title: 'Этап 2. Механика стрельбы и контроль углов',
+      title: 'Этап 2. Аим и стрельба',
       summary: stage2Summary,
       metrics: [
-        { label: 'Aim-рейтинг', value: aimStr },
-        { label: 'Позиционирование', value: posStr },
         { label: 'HS%', value: hsStr },
         { label: 'Time to Damage', value: ttdStr },
+        { label: 'Aim-рейтинг', value: aimStr },
+        { label: 'Префайр-индекс', value: stats.prefireSuspicion !== null ? `${(stats.prefireSuspicion * 100).toFixed(0)}%` : 'Нет данных' },
       ],
       bullets: [
-        `Клатчи 1v1 / 1v2 / 1v3: ${clutch1v1Str} / ${clutch1v2Str} / ${clutch1v3Str}.`,
-        `HS ${hsStr} · TTD ${ttdStr} · Попытки энтри ${entryAttemptStr}.`,
+        `Выстрел в голову дают ${hsStr} убийств при K/D ${kdStr}.`,
+        `Первый выстрел и спрей косвенно оцениваются по TTD ${ttdStr} и Aim ${aimStr}.`,
       ],
     },
     {
       stageNumber: 3,
-      title: 'Этап 3. Ключевые ограничения и размен',
-      summary: 'Факторы на основе открытых полей (отсутствующие поля не додумываются).',
+      title: 'Этап 3. Позиционирование и опенинги',
+      summary: `Позиционирование ${posStr}; первые дуэли — попытки ${entryAttemptStr}, успех ${entrySuccessStr}.`,
       metrics: [
+        { label: 'Позиционирование', value: posStr },
+        { label: 'Попытки энтри', value: entryAttemptStr },
         { label: 'Успех энтри', value: entrySuccessStr },
-        { label: 'Урон гранатами', value: utilStr !== 'Нет данных' ? `${utilStr}/раунд` : 'Нет данных' },
+        { label: 'Фрагов за карту', value: avgKillsStr },
       ],
-      bullets: stage3Errors,
+      bullets: [
+        `Винрейт ${wrStr} при K/D ${kdStr}: оценка конверсии опенингов.`,
+        `Стабильность позиционирования: ${consistencyStr}.`,
+      ],
     },
     {
       stageNumber: 4,
-      title: 'Этап 4. Ориентир FACEIT и ролевой профиль',
+      title: 'Этап 4. Клатчи и трейды',
+      summary: `Клатчи 1v1 — ${clutch1v1Str}, 1v2 — ${clutch1v2Str}, 1v3 — ${clutch1v3Str}.`,
+      metrics: [
+        { label: 'Клатч 1v1', value: clutch1v1Str },
+        { label: 'Клатч 1v2', value: clutch1v2Str },
+        { label: 'Клатч 1v3', value: clutch1v3Str },
+        { label: 'K/D', value: kdStr },
+      ],
+      bullets: [
+        `Клатчи 1v1 ${clutch1v1Str} при среднем ${avgKillsStr} убийств за карту.`,
+        'Трейды и снятия требуют .dem для точной оценки.',
+      ],
+    },
+    {
+      stageNumber: 5,
+      title: 'Этап 5. Утилити',
+      summary: `Урон гранатами ${utilStr} ADR; экономический индекс ${econStr}.`,
+      metrics: [
+        { label: 'Урон гранатами', value: utilStr !== 'Нет данных' ? `${utilStr}/раунд` : 'Нет данных' },
+        { label: 'Экономика', value: econStr },
+        { label: 'Флэш-ассисты', value: 'Нет данных' },
+        { label: 'ADR', value: adrStr },
+      ],
+      bullets: ['Без .dem флэш-ассисты не выдумываются и показываются как «нет данных».'],
+    },
+    {
+      stageNumber: 6,
+      title: 'Этап 6. Уровень',
       summary: stage4Summary,
       metrics: [
         {
@@ -812,11 +1029,64 @@ export function generateTelemetryReport(
           value: faceitElo !== null ? `${faceitElo} Elo` : 'Не привязан',
         },
         {
-          label: 'Класс роли',
-          value: roleRecommendation?.recommendedRole ?? 'Нет данных',
+          label: 'Premier CS2',
+          value: stats.premierRating.value !== null ? `${stats.premierRating.value}` : 'Нет данных',
         },
+        { label: 'Часы CS2', value: stats.hoursPlayed.value !== null ? `${stats.hoursPlayed.value} ч.` : 'Скрыто' },
       ],
-      bullets: stage4Bullets,
+      bullets: [
+        `FACEIT и Premier указаны раздельно: FACEIT ${faceitElo !== null ? `${faceitElo} Elo` : 'не привязан'}.`,
+        `Винрейт по открытой выборке: ${wrStr}.`,
+      ],
+    },
+    {
+      stageNumber: 7,
+      title: 'Этап 7. Роль',
+      summary: roleRecommendation
+        ? `По доле убийств и ситуаций подходит роль ${roleRecommendation.recommendedRole} (${roleRecommendation.confidencePct}%). ${roleRecommendation.rationale}`
+        : 'Роль не определена: источник не отдал распределение убийств по оружию.',
+      metrics: [
+        { label: 'Рекомендуемая роль', value: roleRecommendation?.recommendedRole ?? 'Нет данных' },
+        { label: 'Уверенность', value: roleRecommendation ? `${roleRecommendation.confidencePct}%` : 'Нет данных' },
+        { label: 'Доля AWP', value: `${stats.awpKillSharePct.toFixed(1)}%` },
+        { label: 'Доля винтовки', value: `${stats.rifleKillSharePct.toFixed(1)}%` },
+      ],
+      bullets: [
+        roleRecommendation
+          ? `Роль ${roleRecommendation.recommendedRole} подтверждается распределением убийств.`
+          : 'Для роли нужны данные по оружию: загрузите .dem.',
+        `Опенинги: попытки ${entryAttemptStr}, успех ${entrySuccessStr}.`,
+      ],
+    },
+    {
+      stageNumber: 8,
+      title: 'Этап 8. Рекомендации',
+      summary: `Три конкретных совета по цифрам: Aim ${aimStr}, ADR ${adrStr}, HS ${hsStr}.`,
+      metrics: [
+        { label: 'Aim-рейтинг', value: aimStr },
+        { label: 'ADR', value: adrStr },
+        { label: 'HS%', value: hsStr },
+        { label: 'Утилити', value: utilStr !== 'Нет данных' ? `${utilStr}/раунд` : 'Нет данных' },
+      ],
+      bullets: recommendationTips,
+    },
+    {
+      stageNumber: 9,
+      title: 'Этап 9. Потенциал',
+      summary:
+        potentialLow !== null && potentialHigh !== null
+          ? `Потенциал — диапазон ${potentialLow}–${potentialHigh} Elo. Это оценка по открытым данным, а не точный прогноз.`
+          : 'Потенциал не оценён: недостаточно открытых метрик. Это оценка, требующая подтверждения.',
+      metrics: [
+        { label: 'Ориентир FACEIT', value: predictedLevel !== null ? `${predictedLevel} LVL` : 'Нет данных' },
+        { label: 'Диапазон ELO', value: potentialLow !== null && potentialHigh !== null ? `${potentialLow}–${potentialHigh} Elo` : 'Нет данных' },
+        { label: 'Уверенность оценки', value: potentialLow !== null ? 'Средняя' : 'Низкая' },
+        { label: 'Потенциал', value: potentialLow !== null ? `${predictedLevel} LVL ±1` : 'Нет данных' },
+      ],
+      bullets: [
+        'Диапазон, а не точная цифра: уточняется по мере накопления матчей.',
+        stage4Bullets[0] ?? 'Требуется расширение выборки (≥20 матчей).',
+      ],
     },
   ];
 

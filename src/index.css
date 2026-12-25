@@ -253,3 +253,76 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(168, 85, 247, 0.5);
 }
+
+/* Theme switching: dark-violet (default), black, white */
+html[data-theme='black'] {
+  color-scheme: dark;
+}
+html[data-theme='black'] body {
+  background: #000000;
+}
+html[data-theme='black'] [class*='bg-[#0'] {
+  background-color: #000000 !important;
+}
+html[data-theme='black'] .glass-panel,
+html[data-theme='black'] .glass-holo-card {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+html[data-theme='black'] ::-webkit-scrollbar-track {
+  background: #000000;
+}
+
+html[data-theme='white'] {
+  color-scheme: light;
+}
+html[data-theme='white'] body {
+  background: #f4f1fa;
+  color: #18131f;
+}
+html[data-theme='white'] header,
+html[data-theme='white'] footer {
+  background: rgba(255, 255, 255, 0.78) !important;
+  border-color: rgba(24, 19, 31, 0.12) !important;
+}
+html[data-theme='white'] [class*='bg-[#0'],
+html[data-theme='white'] [class*='bg-white/'] {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+}
+html[data-theme='white'] .glass-panel,
+html[data-theme='white'] .glass-holo-card {
+  background: rgba(255, 255, 255, 0.78) !important;
+  border-color: rgba(24, 19, 31, 0.12) !important;
+  box-shadow: 0 8px 28px rgba(35, 20, 60, 0.1);
+}
+html[data-theme='white'] .text-white,
+html[data-theme='white'] .text-\[\#E4E4E7\] {
+  color: #18131f !important;
+}
+html[data-theme='white'] .text-\[\#D4D4D8\],
+html[data-theme='white'] .text-\[\#A1A1AA\] {
+  color: #4a4358 !important;
+}
+html[data-theme='white'] .text-\[\#C084FC\] {
+  color: #6d28d9 !important;
+}
+html[data-theme='white'] [class*='border-white/'] {
+  border-color: rgba(24, 19, 31, 0.13) !important;
+}
+html[data-theme='white'] input,
+html[data-theme='white'] textarea {
+  background-color: #ffffff !important;
+  color: #18131f !important;
+}
+html[data-theme='white'] ::-webkit-scrollbar-track {
+  background: #ece8f5;
+}
+html[data-theme='white'] ::-webkit-scrollbar-thumb {
+  background: rgba(24, 19, 31, 0.25);
+}
+
+/* Keep backdrop blur on the sticky header only to protect scroll FPS */
+.glass-panel,
+.glass-holo-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

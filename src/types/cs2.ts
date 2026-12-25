@@ -189,7 +189,7 @@ export type ReportScenario =
   | 'insufficient_data';
 
 export interface ReportStage {
-  stageNumber: 1 | 2 | 3 | 4;
+  stageNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   title: string;
   summary: string;
   metrics: Array<{ label: string; value: string }>;

@@ -9,7 +9,7 @@ import { REASON_LABELS, type Field, type PlayerProfileReport } from '../types/te
 export const REPORT_ANGLES = [
   'Начни с роли игрока и покажи, как это подтверждается цифрами из JSON',
   'Начни с самого слабого или отсутствующего участка и объясни, как его закрыть',
-  'Начни со сравнения раздельных режимов Matchmaking, FACEIT и Premier',
+  'Начни с общей статистики Steam без разбивки по матчмейкингу, затем FACEIT и Premier',
   'Начни с аудита полноты данных и укажи, какие поля требуют разбора .dem',
 ] as const;
 
@@ -93,7 +93,7 @@ export function buildAngleGroundedSummary(
 
   const limitations = [
     report.modes.mm.hsPercent.value === null
-      ? `MM HS% (${REASON_LABELS[report.modes.mm.hsPercent.reason ?? 'source_no_field']})`
+      ? `Steam HS% (${REASON_LABELS[report.modes.mm.hsPercent.reason ?? 'source_no_field']})`
       : null,
     report.modes.faceit.adr.value === null
       ? `FACEIT ADR (${REASON_LABELS[report.modes.faceit.adr.reason ?? 'source_no_field']})`
@@ -120,7 +120,7 @@ export function buildAngleGroundedSummary(
     );
   }
   if (angle === REPORT_ANGLES[2]) {
-    return `${queryPrefix}Сравнение режимов для ${name}: Matchmaking (${hoursStr}, ${mmKdStr}) vs FACEIT (${faceitEloStr}, ${faceitKdStr}) vs ${premierStr}. Режимы разделены, смешение статистик отключено. ${sampleNote}`.replace(
+    return `${queryPrefix}Общая статистика Steam для ${name}: ${hoursStr}, ${mmKdStr}; FACEIT (${faceitEloStr}, ${faceitKdStr}); ${premierStr}. Источники указаны раздельно, смешение статистик отключено. ${sampleNote}`.replace(
       /\s{2,}/g,
       ' '
     );
@@ -137,11 +137,11 @@ const SYSTEM_INSTRUCTION = `Ты аналитик CS2. Пишешь отчёт �
 ПРАВИЛА:
 1. Используй только данные из JSON. Если поле null, напиши "нет данных" и причину из поля reason.
 2. Не придумывай цифры, матчи, карты, достижения и медали.
-3. Раздели выводы по режимам: Matchmaking, FACEIT, Premier. Не смешивай их.
+3. Показывай общую статистику (Steam K/D, HS%, ADR, KAST, Rating, винрейт, матчи) без разбивки по матчмейкингу. FACEIT (ELO, уровень) и Premier указывай отдельно, не смешивай источники.
 4. Если поле sample.enough равно false, не делай выводов по стабильности, напиши "мало матчей".
-5. Никогда не называй игрока читером и не делай выводов о читах. Если в flags есть запись level "review", опиши её как показатель, выходящий за типичные значения, и перечисли reasons из JSON.
-6. Не используй шаблонные вступления вроде "Давайте разберём" или упоминания ИИ.
-7. Структура: краткий вывод (2–3 предложения), сильные стороны с цифрами, ограничения и слабые стороны с цифрами, 3 конкретных совета.`;
+5. Никогда не называй игрока читером, не используй слова про бан, смурф, наказание или вину. Если в flags есть запись level "review", опиши её как статистические индикаторы для проверки с оговоркой "Это не доказательство нарушения правил. Для вердикта нужна проверка платформы или VAC".
+6. Структура отчёта по 9 этапам, каждый с заголовком: 1) общая картина; 2) аим и стрельба; 3) позиционирование и опенинги; 4) клатчи и трейды; 5) утилити; 6) уровень (FACEIT или зона Premier); 7) роль; 8) рекомендации — 3 конкретных совета с цифрами; 9) потенциал — диапазон, а не точная цифра, с оговоркой. Каждый пункт 2–3 предложения, живой язык, без общих фраз, каждое утверждение опирается на число из данных или "нет данных".
+7. Начни ответ строкой "Аналитика создана ИИ на основе публичных данных. Это оценка, а не факт."`; 
 
 export async function generateDynamicPlayerReport(params: {
   player: PlayerProfile;
