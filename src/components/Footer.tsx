@@ -1,56 +1,39 @@
 import React from 'react';
 
-interface FooterProps {
-  onNavigate: (sectionId: string) => void;
-}
-
-export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+export const Footer: React.FC = () => {
   return (
-    <footer className="border-t border-white/10 bg-[#040308]/85 backdrop-blur-2xl mt-10">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#A1A1AA]">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-display font-medium text-white/90 tracking-tight">
-            CS2 Pulse • Next-Gen Esports Telemetry • By ErikmiT 2026–2027
-          </span>
-        </div>
+    <footer id="about" className="relative border-t border-white/10 mt-14">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+          <div>
+            <p className="font-display text-base font-bold text-white tracking-tight">
+              CS2 Pulse · by ErikmiT · 2026–2027
+            </p>
+            <p className="mt-1.5 text-xs text-[#A1A1AA] leading-relaxed max-w-md">
+              Аналитика игроков CS2 на основе открытых данных Steam и FACEIT. Отчёты AI-анализа
+              помечены как оценка, а не факт.
+            </p>
+          </div>
 
-        <nav aria-label="Навигация в подвале" className="flex flex-wrap items-center gap-5">
-          <button
-            type="button"
-            onClick={() => onNavigate('top20')}
-            className="hover:text-white transition-colors cursor-pointer"
-          >
-            HLTV Top 20
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('profile')}
-            className="hover:text-white transition-colors cursor-pointer"
-          >
-            Профиль
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('compare')}
-            className="hover:text-white transition-colors cursor-pointer"
-          >
-            Сравнение VS
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('reports')}
-            className="hover:text-white transition-colors cursor-pointer"
-          >
-            Отчёты
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('demo-player')}
-            className="hover:text-white transition-colors cursor-pointer"
-          >
-            Demo Hub 60 FPS
-          </button>
-        </nav>
+          <nav aria-label="Навигация в подвале" className="text-xs">
+            <p className="text-[11px] uppercase tracking-wider text-[#A1A1AA] mb-2">Разделы</p>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+              <a href="#hero" className="text-[#D4D4D8] hover:text-white transition-colors">Главная</a>
+              <a href="#top20" className="text-[#D4D4D8] hover:text-white transition-colors">Топ-20 про</a>
+              <a href="#profile" className="text-[#D4D4D8] hover:text-white transition-colors">Поиск</a>
+              <a href="#compare" className="text-[#D4D4D8] hover:text-white transition-colors">Сравнение</a>
+              <a href="#reports" className="text-[#D4D4D8] hover:text-white transition-colors">AI-анализ</a>
+              <a href="#about" className="text-[#D4D4D8] hover:text-white transition-colors">О проекте</a>
+            </div>
+          </nav>
+
+          <div className="text-xs text-[#A1A1AA] md:text-right">
+            <p className="text-[11px] uppercase tracking-wider mb-2">Данные и права</p>
+            <p className="leading-relaxed">
+              Не связан с Valve, HLTV, FACEIT, Leetify, scope.gg. Данные принадлежат их владельцам.
+            </p>
+          </div>
+        </div>
       </div>
     </footer>
   );

@@ -1690,6 +1690,7 @@ async function performPlayerLookup(
     steamStats: steamData?.steamStats ?? null,
     telemetry,
     medals: finalMedals,
+    medalCatalog: Object.values(catalog),
     metrics: mergedMetrics,
     maps: proOverlay?.maps ?? [],
     weapons: proOverlay?.weapons ?? steamData?.steamStats?.weapons ?? [],

@@ -167,6 +167,8 @@ export interface PlayerProfile {
   profileReport?: PlayerProfileReport;
   telemetry?: PlayerTelemetryEnvelope;
   medals: CS2Medal[];
+  /** Full CS2 collectibles catalog used to render locked medals as grey slots. */
+  medalCatalog?: CS2Medal[];
   metrics: CombatMetrics | null;
   maps: MapStat[];
   weapons: WeaponStat[];

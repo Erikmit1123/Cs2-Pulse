@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDownRight, RotateCcw, Search } from 'lucide-react';
 import { computeTacticalHexagonAxes } from '../lib/analytics';
 import { getPremierTier } from '../lib/ranks';
@@ -39,6 +39,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 }) => {
   const [input, setInput] = useState('');
   const [previewRating, setPreviewRating] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
   const showcaseHolo = useHoloGlass<HTMLDivElement>(4.0);
   const searchHolo = useHoloGlass<HTMLFormElement>(1.4);
 
@@ -49,13 +55,23 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     }
   };
 
-  const formattedSyncTime = lastSyncedAt
-    ? new Date(lastSyncedAt).toLocaleTimeString('ru-RU', {
+  const syncedDate = lastSyncedAt ? new Date(lastSyncedAt) : null;
+  const formattedSyncTime = syncedDate
+    ? syncedDate.toLocaleTimeString('ru-RU', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
       })
     : '—';
+  const elapsedSeconds = syncedDate
+    ? Math.max(0, Math.floor((now - syncedDate.getTime()) / 1000))
+    : null;
+  const elapsedLabel =
+    elapsedSeconds === null
+      ? 'нет данных'
+      : elapsedSeconds < 60
+      ? `${elapsedSeconds} с назад`
+      : `${Math.floor(elapsedSeconds / 60)} мин назад`;
 
   const effectiveShowcaseRating =
     previewRating !== null ? previewRating : activePlayer.premierRating;
@@ -110,7 +126,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <span>Steam Community + FACEIT + .dem</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono-tabular text-[#C084FC]">
-                Синхронизация 60 с · {formattedSyncTime}
+                Обновлено {elapsedLabel} · {formattedSyncTime}
               </span>
             </div>
 
