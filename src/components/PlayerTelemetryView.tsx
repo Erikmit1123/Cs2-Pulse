@@ -247,10 +247,7 @@ export const PlayerTelemetryView: React.FC<PlayerTelemetryViewProps> = ({
                 )}
               </div>
 
-              <div
-                key={player.lastSyncedAt}
-                className="mt-3.5 flex flex-wrap items-center gap-4 sync-updated"
-              >
+              <div className="mt-3.5 flex flex-wrap items-center gap-4">
                 <div className="flex flex-col gap-1">
                   <span className="text-[10px] uppercase tracking-wider text-[#A1A1AA] font-semibold">
                     CS2 Premier
@@ -296,19 +293,19 @@ export const PlayerTelemetryView: React.FC<PlayerTelemetryViewProps> = ({
           </div>
         </div>
 
-        {/* Layer 4: 3 Independent Mode Containers (Matchmaking Overview | FACEIT Competitive | Premier Protocol) */}
+        {/* Layer 4: 3 Independent Source Containers (Steam General Stats | FACEIT Competitive | Premier Protocol) */}
         <div
           data-testid="telemetry-modes-grid"
           className="mt-6 pt-6 border-t border-white/10 grid grid-cols-1 md:grid-cols-3 gap-4"
         >
-          {/* Container 1: Matchmaking Overview */}
+          {/* Container 1: General Steam Stats (no matchmaking split) */}
           <div
             data-testid="mode-card-mm"
             className="rounded-2xl border border-white/12 bg-white/[0.03] backdrop-blur-xl p-4 flex flex-col justify-between gap-3"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-[#C084FC]">
-                Matchmaking Overview
+                Общая статистика Steam
               </span>
               <span className="text-[11px] font-mono-tabular text-[#A1A1AA]">
                 Steam App 730
@@ -338,7 +335,7 @@ export const PlayerTelemetryView: React.FC<PlayerTelemetryViewProps> = ({
                 />
               </div>
               <div>
-                <span className="text-[11px] text-[#A1A1AA] block mb-1">MM HS%</span>
+                <span className="text-[11px] text-[#A1A1AA] block mb-1">HS%</span>
                 <FieldValue
                   testId="mm-hs-field"
                   field={profileReport.modes.mm.hsPercent}
@@ -348,7 +345,7 @@ export const PlayerTelemetryView: React.FC<PlayerTelemetryViewProps> = ({
                 />
               </div>
               <div>
-                <span className="text-[11px] text-[#A1A1AA] block mb-1">MM Winrate</span>
+                <span className="text-[11px] text-[#A1A1AA] block mb-1">Винрейт</span>
                 <FieldValue
                   testId="mm-winrate-field"
                   field={profileReport.modes.mm.winrate}
@@ -522,10 +519,7 @@ export const PlayerTelemetryView: React.FC<PlayerTelemetryViewProps> = ({
         )}
 
         {/* Combat Telemetry Strip (6 core KPIs — Honest "Нет данных" when null) */}
-        <div
-          key={`kpi-${player.lastSyncedAt}`}
-          className="mt-7 pt-6 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sync-updated"
-        >
+        <div className="mt-7 pt-6 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           <div>
             <span className="text-xs text-[#A1A1AA] block">Позиционирование</span>
             <span className="font-mono-tabular text-2xl font-bold text-white">
@@ -582,11 +576,19 @@ export const PlayerTelemetryView: React.FC<PlayerTelemetryViewProps> = ({
               {m?.adr !== null && m?.adr !== undefined ? (
                 <>
                   {m.adr.toFixed(1)}
-                  {m.hsPercent !== null && (
-                    <span className="text-xs text-[#A1A1AA] font-normal ml-1.5">
-                      ({m.hsPercent.toFixed(0)}%)
-                    </span>
-                  )}
+                  {(m.hsPercent ?? player.steamStats?.hsPercent) !== null &&
+                    (m.hsPercent ?? player.steamStats?.hsPercent) !== undefined && (
+                      <span className="text-xs text-[#A1A1AA] font-normal ml-1.5">
+                        ({(m.hsPercent ?? player.steamStats?.hsPercent)!.toFixed(0)}%)
+                      </span>
+                    )}
+                </>
+              ) : player.steamStats?.hsPercent !== null && player.steamStats?.hsPercent !== undefined ? (
+                <>
+                  —
+                  <span className="text-xs text-[#A1A1AA] font-normal ml-1.5">
+                    ({player.steamStats.hsPercent.toFixed(0)}% HS)
+                  </span>
                 </>
               ) : (
                 <span className="text-sm text-[#A1A1AA] font-normal">Нет данных</span>
@@ -780,7 +782,7 @@ export const PlayerTelemetryView: React.FC<PlayerTelemetryViewProps> = ({
                 {player.dataSources.join(' · ')}
               </p>
               <p className="text-[11px] text-[#A1A1AA] mt-0.5">
-                Медалей в витрине: {player.medals.length}
+                Получено медалей: {player.medals.length}
               </p>
             </div>
           </div>
@@ -793,6 +795,7 @@ export const PlayerTelemetryView: React.FC<PlayerTelemetryViewProps> = ({
           </h3>
           <MedalShelf
             medals={player.medals}
+            catalog={player.medalCatalog}
             inventoryStatus={player.inventoryStatus}
           />
         </div>
