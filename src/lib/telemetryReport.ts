@@ -606,7 +606,13 @@ export function generateTelemetryReport(
           title: 'Этап 8. Рекомендации',
           summary: 'Три конкретных шага, чтобы получить полный разбор без догадок.',
           metrics: [
-            { label: 'Открытых матчей', value: stats.matchesPlayed.value !== null ? String(stats.matchesPlayed.value) : 'Нет данных' },
+            {
+              label: 'Открытых матчей',
+              value:
+                stats.recentMatchSummaries.length > 0
+                  ? String(stats.recentMatchSummaries.length)
+                  : 'Нет данных',
+            },
             { label: 'Часы CS2', value: stats.hoursPlayed.value !== null ? `${stats.hoursPlayed.value.toLocaleString('en-US')} ч.` : 'Нет данных' },
             { label: 'FACEIT Elo', value: faceitElo !== null ? String(faceitElo) : 'Нет данных' },
             { label: 'Premier CS2', value: stats.premierRating.value !== null ? String(stats.premierRating.value) : 'Нет данных' },
@@ -663,6 +669,14 @@ export function generateTelemetryReport(
     stats.formTrend.length > 0
       ? stats.formTrend.reduce((a, b) => a + b, 0) / stats.formTrend.length
       : kd;
+  const kdStr = fmtNum(kd, 2);
+  const adrStr = fmtNum(adr, 1);
+  const hsStr = fmtNum(hs, 1, '%');
+  const wrStr = fmtNum(wr, 1, '%');
+  const utilStr = fmtNum(utilAdr, 1);
+  const aimStr = aim !== null ? `${aim}/100` : 'Нет данных';
+  const posStr = pos !== null ? `${pos}/100` : 'Нет данных';
+  const formStr = formAvg !== null ? formAvg.toFixed(2) : 'Нет данных';
 
   if (scenario === 'anticheat_smurf') {
     const faceitLevelLabel = faceitElo !== null ? `${getFaceitLevel(faceitElo).level} LVL` : 'Нет данных';
@@ -780,7 +794,7 @@ export function generateTelemetryReport(
           { label: 'HS%', value: fmtNum(hs, 1, '%') },
         ],
         bullets: [
-          `Расширьте выборку до 20+ матчей: сейчас ${stats.matchesPlayed.value !== null ? `${stats.matchesPlayed.value} матчей` : 'выборка неизвестна'}.`,
+          `Расширьте выборку до 20+ матчей: сейчас ${stats.recentMatchSummaries.length > 0 ? `${stats.recentMatchSummaries.length} матчей` : 'выборка неизвестна'}.`,
           `Разберите .dem матч с HS ${fmtNum(hs, 1, '%')} и K/D ${fmtNum(kd, 2)} для проверки таймингов и трейдов.`,
           'Сравните показатели с профилем на аналогичном ранге, чтобы отделить роль и уровень лобби.',
         ],
@@ -840,15 +854,6 @@ export function generateTelemetryReport(
       : sourceMode === 'faceit'
       ? 'данным FACEIT'
       : 'разбору демки (.dem)';
-
-  const kdStr = fmtNum(kd, 2);
-  const adrStr = fmtNum(adr, 1);
-  const hsStr = fmtNum(hs, 1, '%');
-  const wrStr = fmtNum(wr, 1, '%');
-  const utilStr = fmtNum(utilAdr, 1);
-  const aimStr = aim !== null ? `${aim}/100` : 'Нет данных';
-  const posStr = pos !== null ? `${pos}/100` : 'Нет данных';
-  const formStr = formAvg !== null ? formAvg.toFixed(2) : 'Нет данных';
 
   let stage1Summary = '';
   let stage2Summary = '';
